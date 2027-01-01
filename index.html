@@ -87,20 +87,26 @@
   }
 
   section { padding: clamp(4rem, 11vh, 7rem) var(--edge) 0; }
+  #projects { overflow-x: clip; }
 
   /* ------------------------------------------------------ records, crate */
-  /* A project is a record: the sleeve is its cover, the disc peeks out and
-     turns at 33⅓ rpm, and is pulled further out on hover. */
-  .crate { --cover: clamp(12.5rem, 19vw, 15rem); display: flex; flex-wrap: wrap; gap: 2.5rem 1.5rem; }
-  .crate > li { width: calc(var(--cover) * 1.6); max-width: 100%; }
+  /* A project is a record: the sleeve is its cover, the disc turns at
+     33⅓ rpm. Without scripts the covers lie side by side; with them the
+     records stand on a shelf, see below. */
+  .crate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem 1.5rem; }
+  .project { display: block; text-decoration: none; color: inherit; -webkit-tap-highlight-color: transparent; }
+  .project:focus-visible { outline-offset: 10px; }
+  .blurb { display: block; max-width: 24rem; margin-top: 1.5rem; }
+  .blurb b { display: block; font: 400 1.5rem/1.2 var(--serif); }
+  .blurb small { display: block; margin: .4rem 0 .6rem; font-size: 1rem; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
+  .site { font-size: .875rem; color: var(--light); text-decoration: underline 1px transparent; text-underline-offset: .3em; transition: text-decoration-color .3s; }
+  .project:hover .site, .project:focus-visible .site { text-decoration-color: currentColor; }
+  @media (max-width: 860px) { .crate { grid-template-columns: minmax(0, 1fr); } }
   .record {
-    position: relative; display: block; width: var(--cover); aspect-ratio: 1; container-type: inline-size;
-    text-decoration: none; color: inherit; -webkit-tap-highlight-color: transparent;
+    position: relative; display: block; width: min(62%, 19rem); aspect-ratio: 1; container-type: inline-size;
   }
-  .record:focus-visible { outline-offset: 8px; }
   .disc {
     position: absolute; inset: 3%; border-radius: 50%; translate: 34% 0;
-    transition: translate 1.1s var(--out);
     background:
       radial-gradient(circle, transparent 0 55%, rgba(255,255,255,.07) 55.6% 56.4%, transparent 57% 74%, rgba(255,255,255,.06) 74.6% 75.3%, transparent 76%),
       repeating-radial-gradient(circle, #101114 0 1.2px, #1b1c21 1.2px 2.4px);
@@ -113,7 +119,7 @@
   }
   .spin { position: absolute; inset: 0; border-radius: 50%; will-change: transform; }
   .js .spin { animation: spin 1.8s linear infinite; }
-  .still .spin { animation-play-state: paused; }
+  .still .crate * { animation-play-state: paused !important; }
   @keyframes spin { to { rotate: 1turn; } }
   .label {
     position: absolute; inset: 32%; border-radius: 50%; background: var(--label);
@@ -125,7 +131,6 @@
   .sleeve {
     position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 2px;
     box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 22px 34px -14px rgba(0, 0, 0, .95);
-    transition: transform .8s var(--out);
   }
   /* Paper, a ring worn into it by the record, and a shade at the opening. */
   .sleeve::after {
@@ -135,22 +140,138 @@
       radial-gradient(circle, transparent 0 45.5%, rgba(0,0,0,.045) 46% 47.2%, transparent 47.8%),
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .15 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
-  .record:hover .disc, .record:focus-visible .disc { translate: 58% 0; }
-  .record:hover .sleeve, .record:focus-visible .sleeve { transform: translateY(-6px) rotate(-1.5deg); }
-  .js .crate > li:not(.seen) .disc { translate: 0 0; }
-  .crate > .slot {
-    display: grid; place-items: center; width: var(--cover); aspect-ratio: 1; text-align: center;
-    border: 1px dashed #2a3866; border-radius: 2px; color: var(--muted); font-size: .875rem; line-height: 1.5;
+  .spine, .rest { display: none; }
+
+  /* The shelf: only the spines show. The record pointed at (.open) comes up,
+     turns its cover to the front and lets the disc out, and its column grows.
+     All columns move in one transition, so the pointer stays on its record. */
+  .js .crate {
+    --s: 3.25rem; --c: clamp(15rem, 24vw, 20rem); --wide: calc(var(--c) * 1.55 + 18.5rem);
+    --a: var(--s); --b: var(--s); --d: var(--s);
+    position: relative; gap: 0; grid-template-columns: minmax(0, 1fr) var(--a) var(--b) var(--d) minmax(0, 1fr);
+    padding-top: 1.5rem; transition: grid-template-columns .7s var(--out);
+  }
+  .js .crate:has(> :nth-child(2).open) { --a: var(--wide); }
+  .js .crate:has(> :nth-child(3).open) { --b: var(--wide); }
+  .js .crate:has(> :nth-child(4).open) { --d: var(--wide); }
+  .js .crate::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: .7rem; border-radius: 2px;
+    background: linear-gradient(#3a4a80, #1a2445 18%, #0d1430); box-shadow: 0 18px 30px -8px #000;
+  }
+  .js .crate > li { position: relative; height: var(--c); }
+  .js .crate > .open { z-index: 1; }
+  .js .project { position: relative; height: 100%; }
+  .js .record { width: var(--c); perspective: 1400px; transition: translate .5s var(--out); }
+  .js .open .record { translate: 0 -1rem; }
+  /* A box seen from its spine; the cover is its right side. */
+  .js .box {
+    position: absolute; inset: 0 auto 0 0; width: var(--s); transform-style: preserve-3d; transform-origin: right;
+    transition: transform .7s var(--out);
+  }
+  .js .open .box { transform: translateX(calc(var(--s) * -1)) rotateY(-90deg); }
+  .js .sleeve {
+    position: absolute; left: 100%; top: 0; width: var(--c); transform: rotateY(90deg); transform-origin: left;
+    visibility: hidden; transition: visibility 0s .5s;
+  }
+  .js .open .sleeve { visibility: visible; transition-delay: 0s; }
+  .js .disc { translate: 0 0; opacity: 0; transition: translate .35s var(--out), opacity 0s .1s; }
+  .js .open .disc { translate: 50% 0; opacity: 1; transition: translate 1s .4s var(--out), opacity 0s .4s; }
+  .js .spine {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 1.1rem 0 .9rem; border-radius: 2px; background: var(--spine); color: var(--spine-ink); backface-visibility: hidden;
+    box-shadow: 1px 0 0 rgba(255,255,255,.18) inset, -5px 0 7px -3px rgba(0,0,0,.45) inset, 0 0 0 .5px rgba(0,0,0,.6);
+  }
+  .spine b { font: 400 1.4rem/1 var(--serif); letter-spacing: .03em; writing-mode: vertical-rl; }
+  .spine svg { width: 1.7rem; height: 2.3rem; }
+  .js .blurb {
+    position: absolute; top: 50%; left: calc(var(--c) * 1.55 + 1rem); width: 16rem; margin: 0; translate: 1rem -50%;
+    opacity: 0; pointer-events: none; transition: opacity .12s, translate .12s;
+  }
+  .js .open .blurb { opacity: 1; translate: 0 -50%; transition: opacity .5s .35s, translate .7s .35s var(--out); }
+  /* Plain sleeves fill the shelf on both sides. */
+  .js .crate > .rest {
+    display: block; opacity: .8;
+    background: left bottom / auto 100% repeat-x url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='342' height='300'%3E%3Cpath fill='%2310182c' d='M0 4h16v296h-16z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M0 4h1v296h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M7 200h2v70h-2z'/%3E%3Cpath fill='%23141c38' d='M17 12h19v288h-19z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M17 12h1v288h-1z'/%3E%3Cpath fill='%23141c38' d='M37 0h10v300h-10z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M37 0h1v300h-1z'/%3E%3Cpath fill='%23121a2e' d='M48 4h8v296h-8z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M48 4h1v296h-1z'/%3E%3Cpath fill='%23141c38' d='M57 12h13v288h-13z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M57 12h1v288h-1z'/%3E%3Cpath fill='%230f1630' d='M71 0h8v300h-8z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M71 0h1v300h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M74 40h2v50h-2z'/%3E%3Cpath fill='%230f1630' d='M80 0h10v300h-10z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M80 0h1v300h-1z'/%3E%3Cpath fill='%230f1630' d='M91 0h13v300h-13z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M91 0h1v300h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M97 40h2v30h-2z'/%3E%3Cpath fill='%2318203c' d='M105 0h10v300h-10z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M105 0h1v300h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M109 60h2v30h-2z'/%3E%3Cpath fill='%2310182c' d='M116 0h16v300h-16z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M116 0h1v300h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M123 200h2v30h-2z'/%3E%3Cpath fill='%23141c38' d='M133 4h13v296h-13z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M133 4h1v296h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M139 40h2v30h-2z'/%3E%3Cpath fill='%231a2344' d='M147 0h11v300h-11z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M147 0h1v300h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M152 200h2v70h-2z'/%3E%3Cpath fill='%2310182c' d='M159 12h8v288h-8z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M159 12h1v288h-1z'/%3E%3Cpath fill='%231a2344' d='M168 4h8v296h-8z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M168 4h1v296h-1z'/%3E%3Cpath fill='%231a2344' d='M177 0h13v300h-13z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M177 0h1v300h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M183 60h2v70h-2z'/%3E%3Cpath fill='%231a2344' d='M191 0h10v300h-10z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M191 0h1v300h-1z'/%3E%3Cpath fill='%231a2344' d='M202 0h8v300h-8z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M202 0h1v300h-1z'/%3E%3Cpath fill='%2318203c' d='M211 12h8v288h-8z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M211 12h1v288h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M214 60h2v70h-2z'/%3E%3Cpath fill='%23141c38' d='M220 8h8v292h-8z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M220 8h1v292h-1z'/%3E%3Cpath fill='%23141c38' d='M229 0h16v300h-16z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M229 0h1v300h-1z'/%3E%3Cpath fill='%231c2038' d='M246 4h13v296h-13z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M246 4h1v296h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M252 200h2v50h-2z'/%3E%3Cpath fill='%231c2038' d='M260 0h13v300h-13z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M260 0h1v300h-1z'/%3E%3Cpath fill='%23141c38' d='M274 4h11v296h-11z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M274 4h1v296h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M279 40h2v30h-2z'/%3E%3Cpath fill='%231c2038' d='M286 12h11v288h-11z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M286 12h1v288h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M291 40h2v50h-2z'/%3E%3Cpath fill='%231c2038' d='M298 0h11v300h-11z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M298 0h1v300h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M303 200h2v50h-2z'/%3E%3Cpath fill='%2318203c' d='M310 0h11v300h-11z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M310 0h1v300h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M315 40h2v70h-2z'/%3E%3Cpath fill='%23121a2e' d='M322 4h19v296h-19z'/%3E%3Cpath fill='%23fff' opacity='.09' d='M322 4h1v296h-1z'/%3E%3Cpath fill='%238fb4ff' opacity='.22' d='M331 40h2v30h-2z'/%3E%3C/svg%3E");
+  }
+  .js .crate > .rest:first-child { background-position: right bottom; }
+  @media (max-width: 860px) {
+    /* One record is always out, and its words stand below the shelf. */
+    .js .crate {
+      --s: 2.75rem; --c: min(20rem, (100vw - 2 * var(--edge) - 2 * var(--s)) / 1.3); --wide: calc(var(--c) * 1.3);
+      margin-bottom: 11.5rem;
+    }
+    .js .open .disc { translate: 27% 0; }
+    .js .crate > li, .js .project { position: static; }
+    .js .record { position: relative; }
+    .js .blurb { left: 0; top: calc(100% + 2rem); width: 100%; translate: 0 .6rem; }
+    .js .open .blurb { translate: 0 0; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* When the shelf comes into view, the records hop up one by one. */
+    .js .seen .box { animation: hop .7s var(--out) backwards; }
+    .js .seen > :nth-child(3) .box { animation-delay: .14s; }
+    .js .seen > :nth-child(4) .box { animation-delay: .28s; }
+    @keyframes hop { 35% { translate: 0 -1.3rem; } }
   }
 
   /* VocalInk's cover, in its own colours. */
-  .vocalink { --label: #e8b557; --label-ink: #0b1b2d; }
+  .vocalink {
+    --label: #e8b557; --label-ink: #0b1b2d;
+    --spine: linear-gradient(#e8b557, #e8b557) 0 calc(100% - 4rem) / 100% 3px no-repeat, #ece9dc; --spine-ink: #0b1b2d;
+  }
   .vocalink .sleeve { background: #f8f7ef; color: #0b1b2d; }
   .vocalink .sleeve::before { content: ""; position: absolute; top: 0; bottom: 0; left: 8cqi; width: max(1.5px, .9cqi); background: #e8b557; }
   .say { position: absolute; left: 15cqi; top: 13cqi; font: 11.5cqi/1.02 var(--serif); letter-spacing: -.02em; }
   .say em { background: linear-gradient(#e8b557, #e8b557) 0 96% / 100% .8cqi no-repeat; padding-bottom: 1cqi; }
   .cover-nib { position: absolute; right: 10cqi; bottom: 11cqi; height: 48cqi; width: 26.6cqi; color: #0b1b2d; overflow: visible; }
   .cover-name { position: absolute; left: 15cqi; bottom: 11cqi; font: 600 4.4cqi/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; }
+
+  /* It hears a voice, and the word is written. */
+  .wave { transform-origin: 152px 220px; }
+  .js .say em { display: inline-block; }
+  .js .open .say em { animation: write 8s linear infinite; }
+  .js .open .wave { animation: voice 8s ease-in-out infinite; }
+  @keyframes write {
+    0%, 8% { clip-path: inset(0 100% 0 0); } 30%, 95% { clip-path: inset(0 -5% 0 0); opacity: 1; }
+    99% { clip-path: inset(0 -5% 0 0); opacity: 0; } 100% { clip-path: inset(0 100% 0 0); opacity: 0; }
+  }
+  @keyframes voice {
+    0%, 32%, 100% { transform: scaleY(.3); } 4% { transform: scaleY(1.15); } 8% { transform: scaleY(.55); }
+    12% { transform: scaleY(1.25); } 16% { transform: scaleY(.7); } 20% { transform: scaleY(1.1); }
+    24% { transform: scaleY(.45); } 28% { transform: scaleY(.9); } 42%, 90% { transform: scaleY(1); }
+  }
+
+  /* StoryLoom's cover: threads are woven into a book, drawn by "loom". */
+  .storyloom {
+    --label: #d9b45f; --label-ink: #0f2f24;
+    --spine: linear-gradient(#1f5340, #0c281d); --spine-ink: #e6c673;
+  }
+  .storyloom .sleeve { background: radial-gradient(circle at 60% 35%, #1f5340, #0a2219 85%); color: #f1ecdd; }
+  .storyloom canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .storyloom .say { left: 10cqi; }
+  .storyloom .cover-name { left: 0; right: 0; bottom: 7cqi; text-align: center; color: #e6c673; }
+
+  /* Glint's cover: one word at a time, its golden letter always in one place. */
+  .glint {
+    --label: #14131b; --label-ink: #e8c170;
+    --spine: linear-gradient(#1d1a26, #08090f); --spine-ink: #f0cf8a;
+  }
+  .glint .sleeve { background: radial-gradient(circle at 50% 38%, #211e2a, #0b0c14 50%, #040509); color: #ece6d8; }
+  .glint .sleeve { box-shadow: 0 0 0 1px rgba(232, 193, 112, .32) inset, 0 22px 34px -14px rgba(0, 0, 0, .95); }
+  .star { position: absolute; left: 20cqi; top: 7cqi; width: 60cqi; height: 60cqi; }
+  .star .halo { transform-origin: center; }
+  .js .star .halo { animation: glint 5s ease-in-out infinite; }
+  @keyframes glint { 50% { transform: scale(1.18); opacity: .55; } }
+  .word {
+    position: absolute; left: 0; right: 0; bottom: 11cqi; display: grid; grid-template-columns: 1fr auto 1fr;
+    font: 11.5cqi/1.2 var(--serif); white-space: pre;
+  }
+  .word span:first-child { text-align: right; }
+  .word b { font-weight: 400; color: #ffcb61; }
+  .word::before, .word::after {
+    content: ""; position: absolute; left: 50%; width: 1px; height: 3.5cqi; background: #e8c170; opacity: .6;
+  }
+  .word::before { bottom: 100%; } .word::after { top: 100%; }
 
   /* ----------------------------------------------------------- interests */
   .interests { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); gap: 1rem; }
@@ -193,9 +314,38 @@
       <path d="M907 408H876L869 420C919 490 961 568 983 638C986 649 981 652 981 658L992 675"/>
       <path d="M1131 423C1081 492 1039 568 1017 638C1014 649 1019 652 1019 658L1008 675"/>
       <path d="M993 534C983 529 981 517 985 510C990 498 1010 498 1015 510C1019 517 1017 529 1007 534"/><path d="M993 533V668M1007 533V668"/>
-      <path style="stroke: var(--wave, currentColor)" d="M907 408 C915.55 408 917.45 380 926 380 C934.325 380 936.175 437 944.5 437 C952.825 437 954.675 345 963 345 C971.325 345 973.175 468 981.5 468 C989.825 468 991.675 307 1000 307 C1008.33 307 1010.17 468 1018.5 468 C1026.83 468 1028.67 345 1037 345 C1045.33 345 1047.17 437 1055.5 437 C1063.83 437 1065.67 380 1074 380 C1082.55 380 1084.45 408 1093 408"/>
     </g>
     <path fill="currentColor" d="M980 650L994 632V678H989ZM1020 650L1006 632V678H1011ZM1000 687C1003 699 1012 703 1012 711a12 12 0 0 1-24 0C988 703 997 699 1000 687Z"/>
+  </symbol>
+  <symbol id="i-wave" viewBox="848 188 304 548"><path fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" d="M907 408 C915.55 408 917.45 380 926 380 C934.325 380 936.175 437 944.5 437 C952.825 437 954.675 345 963 345 C971.325 345 973.175 468 981.5 468 C989.825 468 991.675 307 1000 307 C1008.33 307 1010.17 468 1018.5 468 C1026.83 468 1028.67 345 1037 345 C1045.33 345 1047.17 437 1055.5 437 C1063.83 437 1065.67 380 1074 380 C1082.55 380 1084.45 408 1093 408"/></symbol>
+  <symbol id="i-book" viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M24 41C18 36 11 35 4 36V22C12 21 19 23 24 29C29 23 36 21 44 22V36C37 35 30 36 24 41ZM24 29V41M24 29C23 18 18 11 9 8M24 29C25 18 30 11 39 8M24 29V5"/></symbol>
+  <defs>
+    <linearGradient id="star-lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6DA"/><stop offset=".5" stop-color="#F6D58E"/><stop offset="1" stop-color="#D9A650"/></linearGradient>
+    <linearGradient id="star-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2B465"/><stop offset="1" stop-color="#94682A"/></linearGradient>
+    <linearGradient id="star-lid" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E8C170" stop-opacity="0"/><stop offset=".2" stop-color="#C99645"/><stop offset=".5" stop-color="#FBE3AC"/><stop offset=".8" stop-color="#C99645"/><stop offset="1" stop-color="#E8C170" stop-opacity="0"/></linearGradient>
+    <radialGradient id="star-core"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".28" stop-color="#FFF4D0" stop-opacity=".9"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>
+    <radialGradient id="star-halo"><stop offset="0" stop-color="#F2BE62" stop-opacity=".5"/><stop offset=".4" stop-color="#D9993A" stop-opacity=".16"/><stop offset="1" stop-color="#D9993A" stop-opacity="0"/></radialGradient>
+  </defs>
+  <symbol id="i-star" viewBox="-120 -120 240 240">
+    <path d="M-104 0Q0 -92 104 0Q0 -85.5 -104 0Z" fill="url(#star-lid)"/>
+    <path d="M-104 0Q0 92 104 0Q0 85.5 -104 0Z" fill="url(#star-lid)"/>
+    <path d="M0 0L0 -9Q9.99 -13.75 35.36 -35.36Z" fill="url(#star-lit)"/>
+    <path d="M0 0L9 -0Q13.75 -9.99 35.36 -35.36Z" fill="url(#star-shade)"/>
+    <path d="M0 0L9 -0Q13.75 9.99 35.36 35.36Z" fill="url(#star-lit)"/>
+    <path d="M0 0L0 9Q9.99 13.75 35.36 35.36Z" fill="url(#star-shade)"/>
+    <path d="M0 0L0 9Q-9.99 13.75 -35.36 35.36Z" fill="url(#star-lit)"/>
+    <path d="M0 0L-9 0Q-13.75 9.99 -35.36 35.36Z" fill="url(#star-shade)"/>
+    <path d="M0 0L-9 0Q-13.75 -9.99 -35.36 -35.36Z" fill="url(#star-lit)"/>
+    <path d="M0 0L-0 -9Q-9.99 -13.75 -35.36 -35.36Z" fill="url(#star-shade)"/>
+    <path d="M0 0L14.85 -14.85Q29.63 -4.69 100 -0Z" fill="url(#star-lit)"/>
+    <path d="M0 0L14.85 14.85Q29.63 4.69 100 -0Z" fill="url(#star-shade)"/>
+    <path d="M0 0L-14.85 14.85Q-29.63 4.69 -100 0Z" fill="url(#star-shade)"/>
+    <path d="M0 0L-14.85 -14.85Q-29.63 -4.69 -100 0Z" fill="url(#star-lit)"/>
+    <path d="M0 0L-14.85 -14.85Q-4.88 -30.82 0 -104Z" fill="url(#star-lit)"/>
+    <path d="M0 0L14.85 -14.85Q4.88 -30.82 0 -104Z" fill="url(#star-shade)"/>
+    <path d="M0 0L14.85 14.85Q4.88 30.82 0 104Z" fill="url(#star-shade)"/>
+    <path d="M0 0L-14.85 14.85Q-4.88 30.82 0 104Z" fill="url(#star-lit)"/>
+    <circle r="30" fill="url(#star-core)"/>
   </symbol>
 </svg>
 
@@ -223,21 +373,58 @@
 
 <section id="projects" aria-labelledby="projects-title">
   <h2 id="projects-title">My projects</h2>
-  <!-- One record per project: a <li class="NAME"> with a.record, its .disc
-       and its .sleeve, the cover; .NAME sets the label's colours. -->
+  <!-- One record per project: a <li class="NAME"> with its .disc, its .box
+       (.spine and .sleeve, the cover) and a few words; .NAME sets the colours. -->
   <ul class="crate">
+    <li class="rest" aria-hidden="true"></li>
     <li class="vocalink">
-      <a class="record" href="https://vocalink.uguryagmur.com/">
-        <span class="disc" aria-hidden="true"><span class="spin"><span class="label"><svg viewBox="0 0 304 548" style="--wave: #fffaf0"><use href="#i-nib"/></svg>VocalInk</span></span></span>
-        <span class="sleeve">
-          <span class="say" aria-hidden="true">Say it.<br>It’s <em>written.</em></span>
-          <svg class="cover-nib" viewBox="0 0 304 548" style="--wave: #e8b557" aria-hidden="true"><use href="#i-nib"/></svg>
-          <span class="cover-name" aria-hidden="true">VocalInk</span>
-          <span class="sr">VocalInk: a free writing app you talk to, for Mac, Windows and Linux. Opens its website.</span>
+      <a class="project" href="https://vocalink.uguryagmur.com/">
+        <span class="record" aria-hidden="true">
+          <span class="disc"><span class="spin"><span class="label"><svg viewBox="0 0 304 548"><use href="#i-nib"/><use href="#i-wave" color="#fffaf0"/></svg>VocalInk</span></span></span>
+          <span class="box">
+          <span class="spine"><b>VocalInk</b><svg viewBox="0 0 304 548"><use href="#i-nib"/><use href="#i-wave" color="#b57e1c"/></svg></span>
+          <span class="sleeve">
+            <span class="say">Say it.<br>It’s <em>written.</em></span>
+            <svg class="cover-nib" viewBox="0 0 304 548"><use href="#i-nib"/><g class="wave" color="#e8b557"><use href="#i-wave"/></g></svg>
+            <span class="cover-name">VocalInk</span>
+          </span>
+          </span>
         </span>
+        <span class="blurb"><b>VocalInk</b><small>Talk to write: say it, change it and hear it read back, all on your own computer.</small><span class="site">vocalink.uguryagmur.com</span></span>
       </a>
     </li>
-    <li class="slot" aria-hidden="true"><span>The next record<br>is in the making</span></li>
+    <li class="storyloom">
+      <a class="project" href="https://storyloom.uguryagmur.com/">
+        <span class="record" aria-hidden="true">
+          <span class="disc"><span class="spin"><span class="label"><svg viewBox="0 0 48 48"><use href="#i-book"/></svg>StoryLoom</span></span></span>
+          <span class="box">
+          <span class="spine"><b>StoryLoom</b><svg viewBox="0 0 48 48"><use href="#i-book"/></svg></span>
+          <span class="sleeve">
+            <canvas data-sketch="loom"></canvas>
+            <span class="say">Hold every<br>thread.</span>
+            <span class="cover-name">StoryLoom</span>
+          </span>
+          </span>
+        </span>
+        <span class="blurb"><b>StoryLoom</b><small>A quiet desktop studio for novelists. Write your books, plan them, and see a whole series at once.</small><span class="site">storyloom.uguryagmur.com</span></span>
+      </a>
+    </li>
+    <li class="glint">
+      <a class="project" href="https://glint.uguryagmur.com/">
+        <span class="record" aria-hidden="true">
+          <span class="disc"><span class="spin"><span class="label"><svg viewBox="0 0 240 240"><use href="#i-star"/></svg>Glint</span></span></span>
+          <span class="box">
+          <span class="spine"><b>Glint</b><svg viewBox="0 0 240 240"><use href="#i-star"/></svg></span>
+          <span class="sleeve">
+            <svg class="star" viewBox="0 0 240 240"><circle class="halo" cx="120" cy="120" r="118" fill="url(#star-halo)"/><use href="#i-star"/></svg>
+            <span class="word"><span>Gl</span><b>i</b><span>nt</span></span>
+          </span>
+          </span>
+        </span>
+        <span class="blurb"><b>Glint</b><small>Read without moving your eyes: any document, one word at a time, at the speed you choose.</small><span class="site">glint.uguryagmur.com</span></span>
+      </a>
+    </li>
+    <li class="rest" aria-hidden="true"></li>
   </ul>
 </section>
 
@@ -687,7 +874,57 @@
     return frame;
   }
 
-  const SKETCHES = { fourier, ring, network, orchestra, grid };
+  // StoryLoom's cover: two arcs of threads run into the fold of a book, a
+  // spark on some of them, and the lines on its pages are written.
+  function loom() {
+    const COLOURS = ["217,180,95", "243,217,139", "201,112,92", "111,168,160", "150,130,190", "126,176,120"];
+    const threads = Array.from({ length: 84 }, (_, i) => ({
+      left: i % 2, u: hash(7, i), v: hash(8, i), speed: 0.4 + 0.5 * hash(9, i),
+      colour: COLOURS[hash(10, i) * COLOURS.length | 0], spark: i % 7 === 0,
+    }));
+    return (g, w, h, t) => {
+      const line = (...p) => { g.beginPath(); g.moveTo(p[0] * w, p[1] * h); g.bezierCurveTo(...p.slice(2).map((v, i) => v * (i % 2 ? h : w))); };
+      for (const side of [-1, 1]) {
+        const x = (d) => 0.5 + side * d;
+        const page = (drop, out) => {
+          line(0.5, 0.66 + drop, x(0.1), 0.59 + drop, x(0.22), 0.6 + drop, x(0.33 + out), 0.62 + drop);
+          g.lineTo(x(0.36 + out) * w, (0.77 + drop) * h);
+          g.bezierCurveTo(x(0.24) * w, (0.75 + drop) * h, x(0.1) * w, (0.75 + drop) * h, 0.5 * w, (0.81 + drop) * h);
+          g.closePath(); g.fill();
+        };
+        g.fillStyle = "#b98a35"; page(0.022, 0.015);
+        g.fillStyle = side < 0 ? "#efe6cf" : "#f7f0dd"; page(0, 0);
+        g.strokeStyle = "rgba(29,42,36,.55)"; g.lineWidth = Math.max(1, w * 0.005);
+        const written = Math.min(10, (t * 1.1 + 8) % 14);
+        for (let i = 0; i < 5; i++) {
+          const part = Math.max(0, Math.min(1, written - i - (side < 0 ? 0 : 5)));
+          if (!part) continue;
+          const y = 0.645 + i * 0.024, a = side < 0 ? 0.31 : 0.05, b = side < 0 ? 0.05 : 0.31;
+          g.beginPath();
+          for (let k = 0; k <= 12; k++) {
+            const d = a + (b - a) * part * k / 12;
+            const yy = y + 0.05 * (1 - d / 0.33) ** 2 - 0.006;
+            k ? g.lineTo(x(d) * w, yy * h) : g.moveTo(x(d) * w, yy * h);
+          }
+          g.stroke();
+        }
+      }
+      g.lineWidth = Math.max(0.6, w * 0.003);
+      for (const { left, u, v, speed, colour, spark } of threads) {
+        const sway = 0.018 * Math.sin(t * speed + v * 7), end = 0.67 + 0.08 * v;
+        const p = left
+          ? [-0.02, 0.44 + 0.16 * u + sway, 0.2 + 0.08 * v, 0.36 + 0.14 * u - sway, 0.47, 0.4 + 0.12 * u + sway, 0.5, end]
+          : [0.84 + 0.2 * u, -0.02 + 0.14 * u, 0.7 + 0.2 * u + sway, 0.1 + 0.2 * v, 0.52 + 0.08 * u, 0.34 + sway, 0.5, end];
+        g.strokeStyle = rgba(colour, 0.55); line(...p); g.stroke();
+        if (!spark) continue;
+        const s = (t * 0.16 * (1 + speed) + v) % 1, q = 1 - s;
+        const at = (i) => q ** 3 * p[i] + 3 * q * q * s * p[i + 2] + 3 * q * s * s * p[i + 4] + s ** 3 * p[i + 6];
+        dot(g, at(0) * w, at(1) * h, w * 0.007, rgba("255,240,200", Math.sin(Math.PI * s)));
+      }
+    };
+  }
+
+  const SKETCHES = { loom, fourier, ring, network, orchestra, grid };
   const sketches = [];
   for (const canvas of document.querySelectorAll("[data-sketch]")) {
     const frame = SKETCHES[canvas.dataset.sketch](), g = canvas.getContext("2d");
@@ -704,6 +941,20 @@
     new ResizeObserver(() => { size(); paint(0); }).observe(canvas);
     player(canvas, (dt) => { t += dt; paint(dt); });
     sketches.push(() => { frame.settle?.(); paint(0); });
+  }
+
+  // Glint's cover reads its own sentence, then rests on its name.
+  {
+    const [before, letter, after] = $(".word").children;
+    const words = "Glint Read without moving your eyes.".split(" ");
+    let now = 0, left = 2.5;
+    const show = (i) => {
+      const w = words[i], k = w.length < 2 ? 0 : w.length < 6 ? (i ? 1 : 2) : 2;
+      now = i; left = i === 0 ? 3 : i === words.length - 1 ? 1.1 : 0.42;
+      before.textContent = w.slice(0, k); letter.textContent = w[k]; after.textContent = w.slice(k + 1);
+    };
+    player($(".word"), (dt) => { if ((left -= dt) <= 0) show((now + 1) % words.length); });
+    sketches.push(() => show(0));
   }
 
   // ---------------------------------------------------------------- start
@@ -730,11 +981,32 @@
     if (calm.matches || paused) still();
   }).observe(hero);
 
-  // A record slides out of its sleeve when it comes into view.
+  // The shelf: a record comes out when it is pointed at, tapped or reached
+  // with the keyboard. A second tap follows its link.
+  const crate = $(".crate"), records = [...crate.querySelectorAll(".project")];
+  const narrow = matchMedia("(max-width: 860px)");
+  let touch = false;
+  const open = (record) => {
+    for (const r of records) r.parentNode.classList.toggle("open", r === record);
+  };
+  const rest = () => open(crate.querySelector(".project:focus-visible") || (narrow.matches ? crate.querySelector(".open .project") || records[0] : null));
+  for (const r of records) {
+    r.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") open(r); });
+    r.addEventListener("pointerdown", (e) => { touch = e.pointerType !== "mouse"; });
+    r.addEventListener("focus", () => { if (r.matches(":focus-visible")) open(r); });
+    r.addEventListener("click", (e) => {
+      if (touch && !r.parentNode.classList.contains("open")) { e.preventDefault(); open(r); }
+      touch = false;
+    });
+  }
+  crate.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") rest(); });
+  crate.addEventListener("focusout", (e) => { if (!crate.contains(e.relatedTarget) && !crate.matches(":hover")) rest(); });
+  narrow.addEventListener("change", rest);
+  rest();
   const seen = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) { e.target.classList.add("seen"); seen.unobserve(e.target); }
+    if (entries.some((e) => e.isIntersecting)) { crate.classList.add("seen"); seen.disconnect(); }
   }, { threshold: 0.6 });
-  for (const li of document.querySelectorAll(".crate > li")) seen.observe(li);
+  seen.observe(crate);
 })();
 </script>
 </body>
